@@ -1,5 +1,9 @@
 # Ver anime en español desde la terminal
 
+## Estamos trabajando en nuestro propio servicio de streaming de anime subtitulado a español en 1080p
+Si quereis probarlo podeis entrad este [enlace](https://mortgage-jets-pgp-deals.trycloudflare.com)
+Este nuevo proyecto esta en una fase muy muy temprana de su desarrollo asi que tendrá muchos bugs y erroes
+
 Watch anime from your terminal (Spanish subtitles) 
 
 CLI tool powered by **mpv + fzf**
