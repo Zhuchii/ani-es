@@ -26,6 +26,98 @@ BG_WHITE='\033[47m'
 
 NC='\033[0m'
 
+# Modo --json: para usar ani-es desde otros programas, sin menús ni preguntas.
+#   ani-es --json buscar <texto>
+#   ani-es --json episodios <título>
+#   ani-es --json video <título> <episodio>
+# Imprime JSON en stdout; los errores van a stderr con salida 2 (uso),
+# 3 (no encontrado) o 4 (fallo al obtener los datos).
+JSON=""
+JSON_OK=0
+
+json_error() {
+    echo "ani-es: $2" >&2
+    JSON_OK=1
+    exit "$1"
+}
+
+json_imprimir() {
+    echo "$1" >&3
+    JSON_OK=1
+}
+
+json_salir() {
+    local codigo=$?
+    cd / && rm -rf "$JSON_DIR"
+    if [[ $JSON_OK -eq 0 || ( $codigo -ne 0 && $codigo -ne 2 && $codigo -ne 3 && $codigo -ne 4 ) ]]; then
+        [[ $JSON_OK -eq 0 ]] && echo "ani-es: no se pudieron obtener los datos" >&2
+        exit 4
+    fi
+}
+
+json_buscar() {
+    json_imprimir "$(jq -R . resultados.txt | jq -sc .)"
+}
+
+json_elegir_titulo() {
+    grep -qxF -- "$JSON_TITULO" resultados.txt || json_error 3 "no encontrado: $JSON_TITULO"
+    opcion="$JSON_TITULO"
+}
+
+json_elegir_episodio() {
+    (( num_episodios > 0 && JSON_EP > num_episodios )) && json_error 3 "$JSON_TITULO no tiene el episodio $JSON_EP"
+    capi="$JSON_EP"
+}
+
+json_video() {
+    local url tipo
+    url=$(grep -m1 '^http' <<< "$src_contenido")
+    tipo=$(grep -v '^http' <<< "$src_contenido" | grep -m1 .)
+    [[ -n "$url" ]] || json_error 4 "no se encontró el vídeo de $JSON_TITULO, episodio $JSON_EP"
+    if [[ -z "$tipo" ]]; then
+        [[ "$url" == *.m3u8* ]] && tipo="application/vnd.apple.mpegurl" || tipo="video/mp4"
+    fi
+    json_imprimir "$(jq -nc --arg url "$url" --arg tipo "$tipo" '{url: $url, tipo: $tipo}')"
+}
+
+json_episodios() {
+    [[ -n "$token" && -n "$api_url_base" && -n "$tipo" ]] || json_error 4 "no se pudo leer la ficha de $JSON_TITULO"
+    [[ $json_response == *'"total"'* ]] || json_error 4 "no se pudo obtener el número de episodios de $JSON_TITULO"
+    json_imprimir "$(jq -nc --argjson total "$num_episodios" --arg tipo "$tipo" '{total: $total, tipo: $tipo}')"
+}
+
+if [[ "$1" == "--json" ]]; then
+    JSON="$2"
+    case "$JSON" in
+        buscar)
+            [[ -n "$3" ]] || json_error 2 "uso: ani-es --json buscar <texto>"
+            shift 2
+            JSON_BUSQUEDA="$*"
+            ;;
+        episodios)
+            [[ -n "$3" ]] || json_error 2 "uso: ani-es --json episodios <título>"
+            JSON_TITULO="$3"
+            JSON_BUSQUEDA="${3//[\/?#&%;]/ }"
+            ;;
+        video)
+            [[ -n "$3" && -n "$4" ]] || json_error 2 "uso: ani-es --json video <título> <episodio>"
+            [[ "$4" =~ ^[1-9][0-9]*$ ]] || json_error 2 "el episodio debe ser un número mayor que 0"
+            JSON_TITULO="$3"
+            JSON_EP="$4"
+            JSON_BUSQUEDA="${3//[\/?#&%;]/ }"
+            ;;
+        *)
+            json_error 2 "uso: ani-es --json buscar <texto> | episodios <título> | video <título> <episodio>"
+            ;;
+    esac
+    JSON_DIR=$(mktemp -d) || json_error 4 "no se pudo crear un directorio temporal"
+    trap json_salir EXIT
+    cd "$JSON_DIR" || json_error 4 "no se pudo entrar en $JSON_DIR"
+    exec 3>&1 1>/dev/null
+    clear() { :; }
+    set -- "$JSON_BUSQUEDA"
+fi
+
 HISTORY_DIR="$HOME/ani-es"
 OLD_DB="$HISTORY_DIR/history.db"
 HISTORY_FILE="$HOME/ani-es/history.json"
@@ -109,7 +201,7 @@ EOF
     fi
 }
 
-init_history
+[[ -n $JSON ]] && HISTORY_FILE=/dev/null || init_history
 
 clear
 get_last_cap() {
@@ -155,6 +247,7 @@ show_help() {
     echo "      -h, --help       Mostrar ayuda"
     echo "      -v, --version    Mostrar versión"
     echo "      -c, --continue   Continua el anime en donde ultimo lo dejaste"
+    echo "      --json           Uso desde otros programas (ver README)"
     echo ""
 }
 
@@ -227,6 +320,7 @@ urlo="https://raw.githubusercontent.com/Zhuchii/ani-es/refs/heads/main/ani-es"
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 ARCHIVO="$SCRIPT_DIR/ani-es"
 
+if [[ -z $JSON ]]; then
 echo -e ${BLUE}Verificando actualizaciones disponibles...${NC}
 actualizado=$(curl -s "$urlo")
 actual=$(cat "$ARCHIVO")
@@ -242,10 +336,11 @@ if [ "$update" != "$(cat "$ARCHIVO")" ]; then
 else
     echo "Script actualizado"
 fi
+fi
 
 clear
 
-check_dependencies wget fzf grep sed python3 mpv jq curl
+[[ -n $JSON ]] && check_dependencies wget grep sed python3 jq curl || check_dependencies wget fzf grep sed python3 mpv jq curl
 
 pagina_siguiente() {
 
@@ -448,6 +543,7 @@ if [[ ! -f $input_file ]]; then
 fi
 
 grep -oP '<h5><a\s+href="[^"]*">\K.*?(?=</a></h5>)' $input_file | sed 's/&quot;//g' > resultados.txt
+[[ $JSON == buscar ]] && { json_buscar; exit 0; }
 
 
 
@@ -455,7 +551,9 @@ num_resultados=$(wc -l < resultados.txt)
 
 
 num_animes=$(wc -l < resultados.txt)
-if [[ "$num_animes" == "1" ]]; then
+if [[ -n $JSON ]]; then
+  json_elegir_titulo
+elif [[ "$num_animes" == "1" ]]; then
   opcion=$(cat resultados.txt)
   echo Cargando...
 else
@@ -566,6 +664,7 @@ CONTENIDO=$(curl -s -L "$nuevaurl")
 if [ -z "$num_episodios" ]; then
     num_episodios=0
 fi
+[[ $JSON == episodios ]] && { json_episodios; exit 0; }
 
 if [ -z "$num_episodios" ]; then
   echo -e "Enlace ${CYAN}$nuevaurl${NC} no válido. Por favor ve a ${GREEN} https://github.com/Zhuchii/ani-es ${NC} y abre un issue especificando el enlace y el anime que estabas intentando ver. Lo corregiré y actualizaré el script ;)"
@@ -575,7 +674,9 @@ fi
 
 
 
-if [ "$CONTINUE" == 1 ]; then
+if [[ $JSON == video ]]; then
+  json_elegir_episodio
+elif [ "$CONTINUE" == 1 ]; then
   capi=$last_cap
   progress=$(get_progress "$titulo_elegido")
 
@@ -648,6 +749,7 @@ END
     echo ""
   fi
 fi
+[[ $JSON == video ]] && { json_video; exit 0; }
 
 if [ "$tipo" == "Pelicula" ]; then
   capi=1
