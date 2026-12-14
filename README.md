@@ -125,6 +125,26 @@ ani-es naruto
 
 ---
 
+## 🔌 Uso desde otros programas (`--json`)
+
+Para usar ani-es desde otro programa (por ejemplo, una web propia), el modo
+`--json` no muestra menús ni hace preguntas, no abre mpv, no toca el historial
+y no busca actualizaciones. Usa exactamente la misma lógica que el modo normal.
+
+```bash
+ani-es --json buscar naruto            # ["Naruto","Naruto Shippuden",...]
+ani-es --json episodios "Naruto"       # {"total":220,"tipo":"Serie"}
+ani-es --json video "Naruto" 5         # {"url":"https://...m3u8...","tipo":"application/vnd.apple.mpegurl"}
+```
+
+El título de `episodios` y `video` es uno de los que devuelve `buscar`.
+Si algo falla no se imprime JSON y el código de salida indica el motivo:
+`2` uso incorrecto, `3` no encontrado (título o episodio) y `4` no se pudieron
+obtener los datos (por ejemplo, si JKAnime ha cambiado). El mensaje va a
+stderr.
+
+---
+
 ## 📦 Compatibilidad
 
 Funciona en:
