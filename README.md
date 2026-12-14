@@ -125,7 +125,7 @@ ani-es naruto
 
 ---
 
-## 🔌 Uso desde otros programas (`--json`)
+##  Uso desde otros programas (`--json`)
 
 Para usar ani-es desde otro programa (por ejemplo, una web propia), el modo
 `--json` no muestra menús ni hace preguntas, no abre mpv, no toca el historial
