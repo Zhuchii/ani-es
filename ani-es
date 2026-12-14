@@ -1,6 +1,6 @@
 #!/bin/bash
 
-VERSION="1.5.0"
+VERSION="1.5.1"
 
 CONTINUE=0
 progress="00:00:00"
@@ -26,12 +26,7 @@ BG_WHITE='\033[47m'
 
 NC='\033[0m'
 
-# Modo --json: para usar ani-es desde otros programas, sin menús ni preguntas.
-#   ani-es --json buscar <texto>
-#   ani-es --json episodios <título>
-#   ani-es --json video <título> <episodio>
-# Imprime JSON en stdout; los errores van a stderr con salida 2 (uso),
-# 3 (no encontrado) o 4 (fallo al obtener los datos).
+
 JSON=""
 JSON_OK=0
 
@@ -247,8 +242,17 @@ show_help() {
     echo "      -h, --help       Mostrar ayuda"
     echo "      -v, --version    Mostrar versión"
     echo "      -c, --continue   Continua el anime en donde ultimo lo dejaste"
-    echo "      --json           Uso desde otros programas (ver README)"
+    echo "                       ---------------------------------------------"
+    echo "      --json           Acepta 3 parametros y funciona como API: "
     echo ""
+    echo "                       buscar    Ejemplo$ ani-es --json buscar naruto "
+    echo "                          Respuesta: ["Naruto","Naruto Shippuden",...]"
+    echo ""
+    echo "                       episodios Ejemplo$ ani-es --json episodios Naruto"
+    echo "                          Respuesta: {"total":220,"tipo":"Serie"}"
+    echo ""
+    echo "                       video     Ejemplo$ ani-es --json video Naruto 5"
+    echo "                          Respuesta: {"url":"https://...m3u8...","tipo":"application/vnd.apple.mpegurl"}"
 }
 
 show_version() {
