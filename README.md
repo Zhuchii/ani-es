@@ -25,6 +25,7 @@ CLI tool powered by **mpv + fzf**
 ![License](https://img.shields.io/github/license/Zhuchii/ani-es)
 ![Made with Bash](https://img.shields.io/badge/made%20with-bash-1f425f)
 ![Uses mpv](https://img.shields.io/badge/player-mpv-orange)
+![views](https://gettrack.link/p/M5FrnNrf/badge.svg?label_color=darkgrey)
 ![Stars](https://img.shields.io/github/stars/Zhuchii/ani-es?style=social)
 
 ## 🚀 Demo
