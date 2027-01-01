@@ -653,9 +653,9 @@ last_cap=$(get_last_cap "$titulo_elegido")
 
 
 if [ -d "$url_without_https" ]; then
-    tipo=$(grep -oP '<span>Tipo:</span> \K[^<]+' $url_without_https/index.html | tail -n 1)
+    tipo=$(grep -oP '(<span>Tipo:</span> |data-tipo=")\K[^<"]+' $url_without_https/index.html | tail -n 1)
 else
-    tipo=$(grep -oP '<span>Tipo:</span> \K[^<]+' $url_without_https | tail -n 1)
+    tipo=$(grep -oP '(<span>Tipo:</span> |data-tipo=")\K[^<"]+' $url_without_https | tail -n 1)
 fi
 
 
