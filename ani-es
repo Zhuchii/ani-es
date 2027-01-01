@@ -76,7 +76,7 @@ json_video() {
 }
 
 json_episodios() {
-    [[ -n "$token" && -n "$api_url_base" && -n "$tipo" ]] || json_error 4 "no se pudo leer la ficha de $JSON_TITULO"
+    [[ -n "$token" && -n "$api_url_base" ]] || json_error 4 "no se pudo leer la ficha de $JSON_TITULO"
     [[ $json_response == *'"total"'* ]] || json_error 4 "no se pudo obtener el número de episodios de $JSON_TITULO"
     json_imprimir "$(jq -nc --argjson total "$num_episodios" --arg tipo "$tipo" '{total: $total, tipo: $tipo}')"
 }
