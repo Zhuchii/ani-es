@@ -1,6 +1,6 @@
 #!/bin/bash
 
-VERSION="1.5.1"
+VERSION="1.5.2"
 
 CONTINUE=0
 progress="00:00:00"
@@ -76,7 +76,7 @@ json_video() {
 }
 
 json_episodios() {
-    [[ -n "$token" && -n "$api_url_base" && -n "$tipo" ]] || json_error 4 "no se pudo leer la ficha de $JSON_TITULO"
+    [[ -n "$token" && -n "$api_url_base" ]] || json_error 4 "no se pudo leer la ficha de $JSON_TITULO"
     [[ $json_response == *'"total"'* ]] || json_error 4 "no se pudo obtener el número de episodios de $JSON_TITULO"
     json_imprimir "$(jq -nc --argjson total "$num_episodios" --arg tipo "$tipo" '{total: $total, tipo: $tipo}')"
 }
@@ -653,9 +653,9 @@ last_cap=$(get_last_cap "$titulo_elegido")
 
 
 if [ -d "$url_without_https" ]; then
-    tipo=$(grep -oP '<span>Tipo:</span> \K[^<]+' $url_without_https/index.html | tail -n 1)
+    tipo=$(grep -oP '(<span>Tipo:</span> |data-tipo=")\K[^<"]+' $url_without_https/index.html | tail -n 1)
 else
-    tipo=$(grep -oP '<span>Tipo:</span> \K[^<]+' $url_without_https | tail -n 1)
+    tipo=$(grep -oP '(<span>Tipo:</span> |data-tipo=")\K[^<"]+' $url_without_https | tail -n 1)
 fi
 
 
